@@ -1,0 +1,150 @@
+@host = http://localhost:3000
+
+# Перед запуском: docker compose up -d && npm run start:dev
+# Після створення гаджетів скопіюйте id з відповіді у змінну нижче
+@gadgetId = 00000000-0000-4000-8000-000000000000
+
+########## РІВЕНЬ 2: CRUD через Repository ##########
+
+### 1. Створити гаджет №1
+POST {{host}}/gadgets
+Content-Type: application/json
+
+{
+  "title": "Ноутбук Pro 16",
+  "price": 45000,
+  "warrantyMonths": 24,
+  "cpu": "M3 Max",
+  "ramGb": 36,
+  "stock": 4
+}
+
+### 2. Створити гаджет №2
+POST {{host}}/gadgets
+Content-Type: application/json
+
+{
+  "title": "Бездротові навушники ANC",
+  "price": 5200,
+  "warrantyMonths": 12,
+  "cpu": "H2 Audio Chip",
+  "ramGb": 2,
+  "stock": 30
+}
+
+### 3. Створити гаджет №3
+POST {{host}}/gadgets
+Content-Type: application/json
+
+{
+  "title": "Планшет Tab S9",
+  "price": 32999.99,
+  "warrantyMonths": 12,
+  "cpu": "Snapdragon 8 Gen 2",
+  "ramGb": 12,
+  "stock": 6
+}
+
+### 4. Створити гаджет №4
+POST {{host}}/gadgets
+Content-Type: application/json
+
+{
+  "title": "Смарт-годинник Watch 7",
+  "price": 11499.5,
+  "warrantyMonths": 12,
+  "cpu": "Exynos W1000",
+  "ramGb": 2,
+  "stock": 15
+}
+
+### 5. Створити гаджет №5 (недоступний)
+POST {{host}}/gadgets
+Content-Type: application/json
+
+{
+  "title": "Ігрова консоль Nova",
+  "price": 21000,
+  "warrantyMonths": 24,
+  "cpu": "AMD Zen 2 Custom",
+  "ramGb": 16,
+  "stock": 0,
+  "isAvailable": false
+}
+
+### 6. Отримати гаджет за id
+GET {{host}}/gadgets/{{gadgetId}}
+
+### 7. Часткове оновлення (findOne -> merge -> save)
+PATCH {{host}}/gadgets/{{gadgetId}}
+Content-Type: application/json
+
+{
+  "price": 43999.99,
+  "isAvailable": true
+}
+
+### 8. Невалідний UUID -> 400 (ParseUUIDPipe)
+GET {{host}}/gadgets/not-a-uuid
+
+### 9. Неіснуючий UUID -> 404
+GET {{host}}/gadgets/3f1c2b7a-0000-4000-8000-000000000000
+
+########## РІВЕНЬ 3: пагінація, пошук, сортування ##########
+
+### 10. Перша сторінка: рівно 3 записи + meta
+GET {{host}}/gadgets?page=1&limit=3
+
+### 11. Друга сторінка
+GET {{host}}/gadgets?page=2&limit=3
+
+### 12. Пошук за назвою (ILIKE, без урахування регістру)
+GET {{host}}/gadgets?search=ноут
+
+### 13. Сортування за ціною за зростанням
+GET {{host}}/gadgets?sortBy=price&order=ASC&limit=5
+
+### 14. Невалідні параметри пагінації -> 400
+GET {{host}}/gadgets?page=0&limit=500&sortBy=hack
+
+########## РІВЕНЬ 3: Soft Delete ##########
+
+### 15. М'яке видалення -> 204 No Content
+DELETE {{host}}/gadgets/{{gadgetId}}
+
+### 16. Запис відсутній у загальній видачі
+GET {{host}}/gadgets
+
+### 17. Пряме звернення до видаленого -> 404
+GET {{host}}/gadgets/{{gadgetId}}
+
+### 18. Відновлення -> 200 + повідомлення
+PATCH {{host}}/gadgets/{{gadgetId}}/restore
+
+### 19. Запис знову в каталозі
+GET {{host}}/gadgets
+
+########## Замовлення (OrdersModule на TypeORM) ##########
+
+### 20. Створити замовлення (stock зменшується)
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "productId": "{{gadgetId}}",
+  "quantity": 2,
+  "customerEmail": "student@college.edu"
+}
+
+### 21. Невалідне замовлення
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "productId": "gadget-1",
+  "quantity": 0,
+  "customerEmail": "not-an-email"
+}
+
+### 22. Список замовлень
+GET {{host}}/orders
